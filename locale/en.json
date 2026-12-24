@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Soul mind",
+    "description": "Self-contained persona, memory, emotion and cognition plugin for DSH. Installs ready to run; configure one OpenAI-compatible small model to enable memory extraction and emotion reading. Every 10 minutes it learns new DSH sessions into long-term memory, compiles them into the persona and injects it into the system prompt each turn. Includes local semantic recall with reranking, mood weather, spaced review, session summaries, reflection and schema induction, work/coding memory with a diff chain, and a local console at http://127.0.0.1:4318 by default.",
+    "detail": "docs/DETAIL.md"
+  }
+}

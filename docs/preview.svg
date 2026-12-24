@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="smBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1b33"/><stop offset="1" stop-color="#1d2b52"/></linearGradient>
+    <linearGradient id="smAcc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7aa7ff"/><stop offset="1" stop-color="#9d8cff"/></linearGradient>
+  </defs>
+  <rect width="640" height="300" fill="url(#smBg)"/>
+  <circle cx="96" cy="96" r="42" fill="url(#smAcc)" opacity="0.95"/>
+  <circle cx="96" cy="96" r="16" fill="#0f1b33"/>
+  <circle cx="96" cy="96" r="6" fill="#ffffff"/>
+  <circle cx="150" cy="60" r="9" fill="#7aa7ff" opacity="0.9"/>
+  <circle cx="158" cy="140" r="7" fill="#9d8cff" opacity="0.9"/>
+  <path d="M96 138 L150 60 M96 138 L158 140" stroke="#7aa7ff" stroke-width="2" opacity="0.55"/>
+  <text x="200" y="86" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="30" font-weight="600" fill="#ffffff">Soul Mind</text>
+  <text x="200" y="118" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#b9c7e6">Persona · Memory · Emotion · Cognition</text>
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#dfe8fb">
+    <rect x="200" y="142" width="118" height="30" rx="15" fill="#24365f"/><text x="218" y="162">自动同步会话</text>
+    <rect x="326" y="142" width="118" height="30" rx="15" fill="#24365f"/><text x="344" y="162">语义检索重排</text>
+    <rect x="452" y="142" width="118" height="30" rx="15" fill="#24365f"/><text x="470" y="162">摘要反思归纳</text>
+    <rect x="200" y="182" width="118" height="30" rx="15" fill="#24365f"/><text x="218" y="202">情绪天气</text>
+    <rect x="326" y="182" width="118" height="30" rx="15" fill="#24365f"/><text x="344" y="202">间隔复习</text>
+    <rect x="452" y="182" width="118" height="30" rx="15" fill="#24365f"/><text x="470" y="202">本地控制台</text>
+  </g>
+  <text x="200" y="250" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12" fill="#8fa3c9">每 10 分钟自己学 · 每轮注入此刻的心智 · 一个小模型即可驱动</text>
+</svg>

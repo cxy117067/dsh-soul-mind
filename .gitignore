@@ -1,0 +1,30 @@
+# dsh-soul-mind 源码仓库：runtime/soul 下的模型与裁剪版 node_modules 随仓库分发（见 README），不在此忽略。
+# 仅忽略本机运行时生成、且可能含个人数据或密钥的文件：
+
+# 本地运行产生的记忆库 / 状态 / 配置 / 日志
+runtime/soul/mind/soul.db*
+runtime/soul/mind/llm.config.json
+runtime/soul/mind/llm-usage.jsonl
+runtime/soul/mind/live.md
+runtime/soul/mind/work-state.json
+runtime/soul/mind/ingest-state.json
+runtime/soul/mind/backfill-state.json
+runtime/soul/mind/due.json
+runtime/soul/history/
+runtime/soul/archive/
+runtime/soul/mind/*.log
+runtime/soul/mind/logs/
+*.log
+
+# 本机密钥 / 凭据
+.env
+.env.*
+*.key
+*.pem
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

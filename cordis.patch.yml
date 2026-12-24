@@ -1,0 +1,44 @@
+# dsh-soul-mind · bundle patch
+# 把灵魂系统作为 Host 插件插进 profile 的层栈。所有字段都有代码默认值，留空 = 自动推导，
+# 所以整份配置不改也能在别人的 DSH 上跑。
+- insert:
+    - id: soul-mind
+      name: 'dsh-soul-mind'
+      config:
+        enabled: true
+
+        # ── 数据目录（留空 = <DSH_HOME>/plugins-data/soul-mind）─────────────
+        # 首次启动会把包内 runtime/soul 复制到这里；之后记忆、人格、情绪都写在这里，升级插件不丢。
+        dataDir: ''
+
+        # ── 小模型（OpenAI 兼容 /chat/completions；推荐直接在控制台「小模型」页签配置，保存后以控制台为准、这里不再覆盖）──
+        # 这里填的值只在控制台从未保存过时作为初始值写入 dataDir/soul/mind/llm.config.json；留空则读该文件或环境变量 SOUL_LLM_*（兜底）
+        # 例：llmUrl: 'https://api.example.com/v1/chat/completions'  llmModel: 'your-model'  llmKey: 'sk-...'
+        llmUrl: ''
+        llmModel: ''
+        llmKey: ''
+        llmTimeoutMs: 45000
+
+        # ── 自动同步：每隔 tickMs 毫秒跑一轮 ingest → tick → maintenance → work ingest → evolve → live ──
+        tickMs: 600000
+        bootDelayMs: 4000
+        stepTimeoutMs: 180000
+
+        # ── 会话日志目录（留空 = <DSH_HOME>/sessions）；allWorkspaces=true 连 QQ/桌宠会话也收 ──
+        sessionsDir: ''
+        allWorkspaces: false
+
+        # ── 系统提示词段：把编译好的人格（含此刻的心智活页）每轮现渲染进上下文 ──
+        # true（默认）= 由本插件自己注入人格；false = 不注册
+        registerPrompt: true
+        sectionOrder: 101
+
+        # ── 本地控制台（127.0.0.1:studioPort）：改内核 / 改人格 / 翻记忆 / 看情绪 / 用量 ──
+        studio: true
+        studioPort: 4318
+
+        # ── fresh: true 首次启动时不带个人记忆库，从空白灵魂开始（内核与 traits 仍保留）──
+        fresh: false
+
+        # ── 指定 node 可执行文件（留空自动找：DSH 运行时自带 node → PATH → 当前进程）──
+        nodePath: ''
