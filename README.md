@@ -5,6 +5,23 @@
 > 本仓库是插件源码仓库（仓库根就是插件包根：`package.json`、`index.js`、`cordis.patch.yml` 都在根目录），可以直接被 DSH 的「添加插件」按 Git 地址拉取安装。
 > 仓库内**不含任何个人记忆数据、API Key、历史人格备份或运行状态**：`soul.db` 首次启动自动新建，人格由 `runtime/soul/kernel/*.md` + `traits.json` 现场编译。
 
+## 界面截图
+
+本地控制台（默认 http://127.0.0.1:4318）实拍原图，按页签顺序排列：总览在最前，其后依次是小模型、人格内核、记忆库、情景时间线、检索与抽取、情绪与代谢。
+
+| 截图 | 说明 |
+|---|---|
+| ![总览](docs/screenshots/console-01-overview.png) | **01 总览**：记忆总数 / 情景轮次 / 内核与倾向 / 今日待复习，记忆类型分布，一键刷新活页并重编译 |
+| ![小模型](docs/screenshots/console-02-llm.png) | **02 小模型**：可视化填写接口地址、模型名、API Key（只回显掩码），测试连接并保存，保存即生效 |
+| ![人格内核 01](docs/screenshots/console-03-kernel-identity.png) | **03 人格内核 · 01-identity**：六篇人格内核可在页面直接编辑，保存后自动编译进 persona.md，旧版自动备份 |
+| ![人格内核 02](docs/screenshots/console-04-kernel-voice.png) | **04 人格内核 · 02-voice**：说话风格内核 |
+| ![人格内核 03](docs/screenshots/console-05-kernel-dynamics.png) | **05 人格内核 · 03-dynamics**：情绪与表里反应内核 |
+| ![记忆库 · 类型筛选](docs/screenshots/console-06-memory-types.png) | **06 记忆库 · 按类型筛选**：身份 / 偏好 / 规矩 / 领悟 / 事实 / 关系 / 技能 / 决定 / 意向 / 事件 / 杂记 |
+| ![记忆库 · 状态筛选](docs/screenshots/console-07-memory-status.png) | **07 记忆库 · 按状态筛选**：活跃 / 归档 / 被取代 / 全部状态，记忆可编辑、置顶、归档、复习、关联、删除 |
+| ![情景时间线](docs/screenshots/console-08-episodes.png) | **08 情景时间线**：原始对话轮次可搜索、点卡片展开 |
+| ![检索与抽取](docs/screenshots/console-09-search.png) | **09 检索与抽取**：混合检索测试（语义向量 + 关键词 FTS + 图扩展），以及抽取预览（只看会抽成什么，不写入） |
+| ![情绪与代谢](docs/screenshots/console-10-mood.png) | **10 情绪与代谢**：当前情绪、手动设置此刻情绪、记忆代谢（衰减 / 归档 / 合并 / 生成复习清单）与情绪历史 |
+
 ## 安装（三种方式）
 
 ### 方式 A：DSH「插件 → 添加插件」填 Git 地址（推荐）
