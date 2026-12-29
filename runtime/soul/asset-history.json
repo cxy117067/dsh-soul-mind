@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "note": "公开发布时 traits.json 与 kernel/*.md 的默认内容哈希（sha256 前 16 位）。只用于判断老用户数据目录里的人格源文件是否仍是原厂默认、没被手工改过：命中历史默认值 → 跟随新版；不命中 → 保留用户的。发新版时若改动了这些默认内容，先把上一版的哈希追加进 releases。",
+  "note": "公开发布时 traits.json 与人格内核（旧版 kernel/*.md、新版 kernel.md）的默认内容哈希（sha256 前 16 位）。只用于判断老用户数据目录里的人格源文件是否仍是原厂默认、没被手工改过：命中历史默认值 → 跟随新版；不命中 → 保留用户的。发新版时若改动了这些默认内容，先把上一版的哈希追加进 releases。",
   "hash": "sha256-16",
   "releases": [
     {
       "version": "1.0.0",
       "package": "dsh-soul-mind",
-      "origin": "公开仓库首发：通用人格模板「小鲸」（traits.json + kernel/*.md）",
+      "origin": "公开仓库首发：通用人格模板「小鲸」（traits.json + kernel/*.md 六篇分篇）",
       "assets": {
         "traits.json": "94493751e76ca275",
         "kernel/01-identity.md": "29083ebeb1fcc6f6",
@@ -15,6 +15,15 @@
         "kernel/04-work.md": "d3864b889890112c",
         "kernel/05-memory.md": "94c3ed43a6edc95b",
         "kernel/06-growth.md": "43bed35610bdf42f"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "package": "dsh-soul-mind",
+      "origin": "人格内核合并为整篇 kernel.md（六篇按序合并）+ 控制台整篇编辑；traits.json 默认内容未变",
+      "assets": {
+        "traits.json": "94493751e76ca275",
+        "kernel.md": "902c1abc80717867"
       }
     }
   ]

@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BUNDLED = join(HERE, 'runtime', 'soul')
 export const name = 'soul-mind'
-export const PLUGIN_VERSION = '1.0.0'
+export const PLUGIN_VERSION = '1.1.0'
 
 // ---------- 路径解析（全部可覆盖，绝不写死某台机器） ----------
 export function homeDirOf(env = process.env) { return env.USERPROFILE || env.HOME || env.HOMEPATH || homedir() }
@@ -90,6 +90,7 @@ function log(rc, msg) { try { mkdirSync(dirname(rc.logFile), { recursive: true }
 
 // ---------- 更新/重装：把包内新版运行代码与未被改过的人格源文件同步进已有数据目录 ----------
 // 只动「代码」和「用户没改过的人格源文件」；记忆库、状态、配置、用户改过的内核/traits 一律不碰。
+// 人格源文件：traits.json + kernel.md（旧数据目录的 kernel/*.md 会合并成 kernel.md，原目录保留）。
 function listBundled(dir, filter) {
   try { return readdirSync(join(BUNDLED, dir)).filter(filter).sort() } catch { return [] }
 }
@@ -98,6 +99,8 @@ function bundledCodeFiles() {
   return ['compile.mjs', 'studio/server.mjs', 'studio/public/index.html', ...listBundled('mind', (f) => f.endsWith('.mjs')).map((f) => 'mind/' + f)]
 }
 function bundledAssetFiles() {
+  // 新版人格内核是一整篇 kernel.md；若包内还是过渡期的 kernel/*.md 分篇，继续当资产同步（兼容旧包）。
+  if (existsSync(join(BUNDLED, 'kernel.md'))) return ['traits.json', 'kernel.md']
   return ['traits.json', ...listBundled('kernel', (f) => f.endsWith('.md')).map((f) => 'kernel/' + f)]
 }
 function codeStamp() {
@@ -148,6 +151,18 @@ function syncRuntimeCode(rc) {
       const a = readFileSync(src), ha = sha256(a)
       nextAssets[rel] = ha
       const hb = existsSync(dst) ? sha256(readFileSync(dst)) : null
+      // 老格式数据目录（只有 soul/kernel/*.md 分篇、还没有 kernel.md）：合并成一篇 kernel.md，原目录留档不删。
+      // 必须在这里做：否则下一步「缺文件 → 补」会把包内的模板 kernel.md 写进去，把用户的老内核顶掉。
+      if (rel === 'kernel.md' && hb === null) {
+        const kdir = join(rc.soulDir, 'kernel')
+        const names = existsSync(kdir) ? readdirSync(kdir).filter((n) => /^\d+.*\.md$/.test(n)).sort() : []
+        if (names.length) {
+          const merged = names.map((n) => readFileSync(join(kdir, n), 'utf8').trim()).join('\n\n') + '\n'
+          mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, merged, 'utf8'); assets++
+          log(rc, 'migrated legacy kernel/ (' + names.join(', ') + ') -> kernel.md')
+          continue
+        }
+      }
       if (hb === ha) continue                       // 已一致
       if (hb === null) { mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, a); assets++; continue } // 缺文件 → 补
       // 只有确认「用户没动过」才让新版覆盖，两路证据取或：

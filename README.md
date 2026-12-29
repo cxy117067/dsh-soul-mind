@@ -3,7 +3,7 @@
 人格 + 记忆 + 情绪 + 认知层一体的自包含 DSH Host 插件源码。**装上即用**；想让它读懂你、自动抽记忆和情绪，只需再配一个小模型（任意 OpenAI 兼容接口）。
 
 > 本仓库是插件源码仓库（仓库根就是插件包根：`package.json`、`index.js`、`cordis.patch.yml` 都在根目录），可以直接被 DSH 的「添加插件」按 Git 地址拉取安装。
-> 仓库内**不含任何个人记忆数据、API Key、历史人格备份或运行状态**：`soul.db` 首次启动自动新建，人格由 `runtime/soul/kernel/*.md` + `traits.json` 现场编译。
+> 仓库内**不含任何个人记忆数据、API Key、历史人格备份或运行状态**：`soul.db` 首次启动自动新建，人格由 `runtime/soul/kernel.md` + `traits.json` 现场编译。
 
 ## 界面截图
 
@@ -13,9 +13,7 @@
 |---|---|
 | ![总览](docs/screenshots/console-01-overview.png) | **01 总览**：记忆总数 / 情景轮次 / 内核与倾向 / 今日待复习，记忆类型分布，一键刷新活页并重编译 |
 | ![小模型](docs/screenshots/console-02-llm.png) | **02 小模型**：可视化填写接口地址、模型名、API Key（只回显掩码），测试连接并保存，保存即生效 |
-| ![人格内核 01](docs/screenshots/console-03-kernel-identity.png) | **03 人格内核 · 01-identity**：六篇人格内核可在页面直接编辑，保存后自动编译进 persona.md，旧版自动备份 |
-| ![人格内核 02](docs/screenshots/console-04-kernel-voice.png) | **04 人格内核 · 02-voice**：说话风格内核 |
-| ![人格内核 03](docs/screenshots/console-05-kernel-dynamics.png) | **05 人格内核 · 03-dynamics**：情绪与表里反应内核 |
+| ![人格内核](docs/screenshots/console-03-kernel-identity.png) | **03 人格内核**：整篇人格内核（原六篇已合成一篇）在一个文本框里直接编辑，保存后自动编译进 persona.md，旧版自动备份 |
 | ![记忆库 · 类型筛选](docs/screenshots/console-06-memory-types.png) | **06 记忆库 · 按类型筛选**：身份 / 偏好 / 规矩 / 领悟 / 事实 / 关系 / 技能 / 决定 / 意向 / 事件 / 杂记 |
 | ![记忆库 · 状态筛选](docs/screenshots/console-07-memory-status.png) | **07 记忆库 · 按状态筛选**：活跃 / 归档 / 被取代 / 全部状态，记忆可编辑、置顶、归档、复习、关联、删除 |
 | ![情景时间线](docs/screenshots/console-08-episodes.png) | **08 情景时间线**：原始对话轮次可搜索、点卡片展开 |
@@ -51,10 +49,10 @@ DSH 插件管理器会：`git ls-remote` 探活 → `pnpm add <git地址>`（从
 ## 装上之后会发生什么
 
 1. **首次启动自动部署**：把仓库内 `runtime/soul` 复制到数据目录（默认 `<DSH_HOME>/plugins-data/soul-mind/soul`）。之后记忆、人格、情绪都写在那里，升级插件不丢。
-2. **人格注入**：把 `dataDir/shared-fish/persona.md`（6 篇人格内核 + 生长倾向 + 「此刻的心智」活页）注册成 system prompt 段（order 101），**每轮现渲染**——心情、最近新记住的、长期模式、该复习的都会自己更新。**人格由本插件自己注入**：`registerPrompt: true`（默认）始终注册；只有显式写 `registerPrompt: false` 才不注册。
+2. **人格注入**：把 `dataDir/shared-fish/persona.md`（整篇人格内核 + 生长倾向 + 「此刻的心智」活页）注册成 system prompt 段（order 101），**每轮现渲染**——心情、最近新记住的、长期模式、该复习的都会自己更新。**人格由本插件自己注入**：`registerPrompt: true`（默认）始终注册；只有显式写 `registerPrompt: false` 才不注册。
 3. **自动同步**：每 `tickMs`（默认 10 分钟）跑一轮，全部本地子进程，不需要计划任务：
    ingest（扫 DSH 会话 → 抽记忆/情绪）→ tick（衰减/间隔复习）→ maintenance（自愈/checkpoint/VACUUM）→ work ingest（工作/编码记忆 + diff 链）→ evolve（语义 schema 归纳 + 反思 + 意向过期降级）→ live（重写活页并编译进人格）。
-4. **本地控制台**：默认 http://127.0.0.1:4318（`studioPort` 可改）。八页签：总览 / 内核 / 倾向 / 记忆 / 情景 / 检索 / 情绪 / 小模型；改内核先备份，改 traits 有上限校验；「小模型」页签可直接填接口地址、模型名、API Key 并测试连接，保存即写进配置文件、立即生效。
+4. **本地控制台**：默认 http://127.0.0.1:4318（`studioPort` 可改）。八页签：总览 / 内核 / 倾向 / 记忆 / 情景 / 检索 / 情绪 / 小模型；人格内核整篇编辑（一个文本框，保存前自动备份旧稿并编译），改 traits 有上限校验；「小模型」页签可直接填接口地址、模型名、API Key 并测试连接，保存即写进配置文件、立即生效。
 5. **小模型**：在控制台「小模型」页签（或插件配置 `llmUrl` + `llmModel`）填好接口地址与模型名就启用——预筛命中才调、一次批量最多 6 轮、`max_tokens` 限流、429 退避重试、账本 `cli.mjs usage` 可查。没填也能跑：抽取退回本地规则，向量用包内自带的 bge-small-zh（完全离线）。
 
 ## 配置小模型（唯一需要手动配的东西）
@@ -98,21 +96,22 @@ DSH 插件管理器会：`git ls-remote` 探活 → `pnpm add <git地址>`（从
 - **代码与数据是分开的**：插件代码在 `<DSH_HOME>/plugins/dsh-soul-mind`（或 pnpm 的 `.pnpm` 目录），你的记忆库、情绪、配置、人格全部在数据目录 `<DSH_HOME>/plugins-data/soul-mind`（与插件代码目录无关）。升级、重装、卸载再装插件，数据目录都不会被删。
 - **首次部署才复制灵魂**：只有数据目录不存在时才会把包内 `runtime/soul` 复制进去；已存在时不会重新复制，也不会清空任何东西。
 - **已有数据目录时自动同步新版运行代码**：启动时把包内新版 `mind/*.mjs`、`compile.mjs`、`studio/server.mjs`、`studio/public/index.html` 里与数据目录不一致的文件写进数据目录（记忆库、状态、配置、活页不动），版本戳存在数据目录 `soul/.bundle-code`。
-- **人格源文件跟随新版、但尊重你的手改**：`traits.json` 与 `kernel/*.md` 若自上次部署以来没被你改过，就跟随新版更新；被你改过的保留你的版本（在控制台里改内核/traits 或直接改文件都算）。新版新增的内核文件会补进来。
-- **老用户直接从旧公开版升级也跟得上**：旧公开版释放的数据目录没有版本戳。包内 `runtime/soul/asset-history.json` 记着历次公开发布时 `traits.json` 与 `kernel/*.md` 的默认哈希（sha256 前 16 位）；数据目录里的文件哈希命中历史默认值 = 原厂没改过 → 跟随新版，不命中 = 你手改过 → 保留。版本戳记的默认值、历史默认表两路任一命中即视为没改过；两路都不命中才保留。过渡版写错的版本戳也按历史默认表纠正。
+- **人格源文件跟随新版、但尊重你的手改**：`traits.json` 与 `kernel.md` 若自上次部署以来没被你改过，就跟随新版更新；被你改过的保留你的版本（在控制台里改内核/traits 或直接改文件都算）。
+- **老格式数据目录自动合并**：数据目录里还是旧版 `soul/kernel/` 分篇、没有 `kernel.md` 时，启动同步会把这六篇按序号合并成 `soul/kernel.md`（原 `soul/kernel/` 目录留档不删）。手改过的内容原样带进合并结果。
+- **老用户直接从旧公开版升级也跟得上**：旧公开版释放的数据目录没有版本戳。包内 `runtime/soul/asset-history.json` 记着历次公开发布时 `traits.json` 与人格内核（旧版 `kernel/*.md`、新版 `kernel.md`）的默认哈希（sha256 前 16 位）；数据目录里的文件哈希命中历史默认值 = 原厂没改过 → 跟随新版，不命中 = 你手改过 → 保留。版本戳记的默认值、历史默认表两路任一命中即视为没改过；两路都不命中才保留。过渡版写错的版本戳也按历史默认表纠正。
 - **同步出错不会静默**：读写某个文件失败时，其余文件照常处理，错误写进插件日志（`[soul-mind] data dir ... 同步新版运行代码出错...` 与 `soul-mind.log`），数据不动、照常启动。
 - **永远不碰的文件**：`soul/mind/soul.db`（及其 WAL/SHM）、`live.md`、`llm.config.json`、`ingest-state.json`、`work-state.json`、`backfill-state.json`、`due.json`、`llm-usage.jsonl`、`shared-fish/persona.md`。
 - `fresh: true` 只在**首次部署**（数据目录还不存在）时生效，不会清空已有数据。
 - 自检：`node test/upgrade.test.mjs`（模拟「已有个人数据 → 换新版插件 → 再启动」，断言数据/配置/手改内核不丢、新版代码生效、重复启动幂等；另含「没有版本戳的老用户连续升两版」「过渡版写错版本戳」两个场景）。
-- **发版维护**：新版若改动了 `traits.json` 或 `kernel/*.md` 的默认内容，发版前把上一版的默认哈希追加进 `runtime/soul/asset-history.json` 的 `releases`，否则没版本戳的老用户会被当成「手改过」而保留旧默认。
+- **发版维护**：新版若改动了 `traits.json` 或 `kernel.md` 的默认内容，发版前把上一版的默认哈希追加进 `runtime/soul/asset-history.json` 的 `releases`，否则没版本戳的老用户会被当成「手改过」而保留旧默认。
 
 ## 数据与隐私
 
 - 所有数据都在本机数据目录：`soul/mind/soul.db`（SQLite，单文件）、`shared-fish/persona.md`、`soul/mind/live.md` 等。仓库里**没有**任何个人数据。
 - 仓库内**不带**任何 API Key；运行时 `redact()` 会把令牌/密钥在写入记忆、情景、工作记忆、diff 链前打码。
 - 小模型调用只把「主人说的话」发出去（不带助手回复、不带工具输出），且只发预筛命中的轮次；用量记在 `soul/mind/llm-usage.jsonl`。
-- 第一次启动后记忆库是空的：只保留 6 篇人格内核与 `traits.json` 里的生长倾向，之后的记忆全靠 ingest 从你自己的 DSH 会话里长出来。
-- 仓库里自带的人格（`runtime/soul/kernel/*.md` + `traits.json`，编译产物 `runtime/shared-fish/persona.md`）是一个**通用示例模板「小鲸」**，不含任何真实用户的身份、称呼或经历。想换成你自己的角色：改 `kernel/*.md` / `traits.json` 后跑 `node runtime/soul/compile.mjs`，或者直接改数据目录里 `shared-fish/persona.md`。
+- 第一次启动后记忆库是空的：只保留整篇人格内核 `kernel.md` 与 `traits.json` 里的生长倾向，之后的记忆全靠 ingest 从你自己的 DSH 会话里长出来。
+- 仓库里自带的人格（`runtime/soul/kernel.md` + `traits.json`，编译产物 `runtime/shared-fish/persona.md`）是一个**通用示例模板「小鲸」**，不含任何真实用户的身份、称呼或经历。想换成你自己的角色：改 `runtime/soul/kernel.md` / `traits.json` 后跑 `node runtime/soul/compile.mjs`；数据目录里则改 `soul/kernel.md` / `soul/traits.json` 后跑 `node soul/compile.mjs --apply`（或直接在控制台「人格内核」页签整篇编辑保存）。别手改 `shared-fish/persona.md`，它是编译产物，会被下一次编译覆盖。
 
 ## 仓库目录结构
 
@@ -127,8 +126,9 @@ dsh-soul-mind/
   test/smoke.mjs          插件级冒烟（模拟全新 DSH_HOME）
   test/upgrade.test.mjs   升级/重装数据保护自检（模拟已有数据换新版插件）
   runtime/soul/           灵魂运行时（自包含）
-    kernel/ traits.json compile.mjs   人格内核与编译器
+    kernel.md traits.json compile.mjs   人格内核（整篇）与编译器
     asset-history.json    历次公开发布的 traits/内核 默认哈希（判断老用户哪些源文件没改过）
+    kernel/（仅旧版）       v1.0.0 的六篇分篇；新版已合并为 kernel.md，旧数据目录会在同步时自动合并
     mind/                 store/extract/retrieve/decay/embed/graph/rerank/cognition/work/llm-extract/ingest/live/cli/…
     mind/models/          bge-small-zh-v1.5（向量），ONNX q8，离线可用
     mind/node_modules/    @huggingface/transformers + onnxruntime-node（仅 win32-x64）

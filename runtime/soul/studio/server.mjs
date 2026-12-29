@@ -33,6 +33,21 @@ function readBody(req) {
 }
 function compile(mode) { try { const out = execFileSync(process.execPath, [join(SOUL, 'compile.mjs'), mode === 'check' ? '--check' : '--apply'], { encoding: 'utf8', timeout: 30000 }).trim(); return JSON.parse(out.split('\n').pop()) } catch (e) { return { ok: false, error: String(e.stdout || e.message || e).slice(0, 400) } } }
 
+// 读取整篇人格内核：新格式 soul/kernel.md；老格式 soul/kernel/*.md 现拼成一整篇返回（不写盘）。
+function kernelState() {
+  const KM = join(SOUL, 'kernel.md')
+  if (existsSync(KM)) { const content = readFileSync(KM, 'utf8'); return { ok: true, name: 'kernel.md', title: (content.match(/^#\s+(.+)$/m) || [])[1] || '人格内核', content, bytes: Buffer.byteLength(content, 'utf8') } }
+  try {
+    const dir = join(SOUL, 'kernel'); const names = readdirSync(dir).filter(n => /^\d+.*\.md$/.test(n)).sort()
+    if (names.length) {
+      const legs = names.map(n => readFileSync(join(dir, n), 'utf8').trim())
+      const content = legs.join('\n\n') + '\n'
+      return { ok: true, name: 'kernel.md', title: (legs[0].match(/^#\s+(.+)$/m) || [])[1] || '人格内核', content, bytes: Buffer.byteLength(content, 'utf8'), legacy: names }
+    }
+  } catch {}
+  return { ok: false, error: '找不到人格内核（soul/kernel.md 不存在）' }
+}
+
 // ---------- 小模型配置（控制台可视化配置：读写 soul/mind/llm.config.json，与抽取子进程读同一份） ----------
 const LLM_ENV = [['url', 'SOUL_LLM_URL'], ['model', 'SOUL_LLM_MODEL'], ['key', 'SOUL_LLM_KEY'], ['timeout', 'SOUL_LLM_TIMEOUT_MS'], ['maxTokens', 'SOUL_LLM_MAX_TOKENS'], ['batchMaxTokens', 'SOUL_LLM_BATCH_MAX_TOKENS'], ['batchSize', 'SOUL_LLM_BATCH']]
 const envHas = (name) => process.env[name] !== undefined && String(process.env[name]).trim() !== ''
@@ -80,14 +95,14 @@ function overview() {
   let state = null; try { state = JSON.parse(readFileSync(join(SOUL, 'mind', 'ingest-state.json'), 'utf8')) } catch {}
   const persona = existsSync(PERSONA) ? readFileSync(PERSONA, 'utf8') : ''
   const traits = JSON.parse(readFileSync(join(SOUL, 'traits.json'), 'utf8'))
-  const kernelFiles = readdirSync(join(SOUL, 'kernel')).filter(n => n.endsWith('.md')).sort()
+  const kernel = kernelState()
   return {
     at: now(), db: process.env.SOUL_DB || join(SOUL, 'mind', 'soul.db'),
     memories: { byKind, byStatus, total: Object.values(byStatus).reduce((a, b) => a + b, 0), banks },
     episodes: { n: ep.n || 0, processed: ep.p || 0, first: ep.first, last: ep.last },
     mood: currentMood(db),
     persona: { bytes: Buffer.byteLength(persona, 'utf8'), lines: persona.split('\n').length, hasLive: /<!-- soul-live:start -->/.test(persona) },
-    kernel: kernelFiles.length, traits: { owner: traits.lanes.owner.traits.length, world: traits.lanes.world.traits.length, ownerMax: traits.lanes.owner.max, worldMax: traits.lanes.world.max },
+    kernel: kernel.ok ? (kernel.legacy ? kernel.legacy.length : 1) : 0, traits: { owner: traits.lanes.owner.traits.length, world: traits.lanes.world.traits.length, ownerMax: traits.lanes.owner.max, worldMax: traits.lanes.world.max },
     ingest: state ? { sessions: Object.keys(state.sessions || {}).length, turns: state.total || 0, lastAt: state.lastAt } : null,
     due: db.prepare("select count(*) n from memories where status='active' and next_review_at is not null and next_review_at <= ?").get(now()).n,
     // v3.7 认知层 + 工作记忆 + 用量（表可能还没建：try 兜底）
@@ -115,19 +130,16 @@ const server = createServer(async (req, res) => {
     if (m === 'GET' && p === '/api/overview') return send(res, 200, overview())
     if (m === 'GET' && p === '/api/persona') return send(res, 200, { text: existsSync(PERSONA) ? readFileSync(PERSONA, 'utf8') : '' })
     if (m === 'GET' && p === '/api/live') return send(res, 200, { text: existsSync(join(SOUL, 'mind', 'live.md')) ? readFileSync(join(SOUL, 'mind', 'live.md'), 'utf8') : '' })
-    if (m === 'GET' && p === '/api/kernel') {
-      const files = readdirSync(join(SOUL, 'kernel')).filter(n => n.endsWith('.md')).sort().map(name => { const content = readFileSync(join(SOUL, 'kernel', name), 'utf8'); const title = (content.match(/^#\s+(.+)$/m) || [])[1] || name; return { name, title, content, bytes: Buffer.byteLength(content, 'utf8') } })
-      return send(res, 200, { files })
-    }
+    if (m === 'GET' && p === '/api/kernel') { const k = kernelState(); return send(res, k.ok ? 200 : 404, k) }
     if (m === 'POST' && p === '/api/kernel') {
       const b = await readBody(req)
-      if (!/^\d+-[a-z0-9-]+\.md$/i.test(b.name || '')) return send(res, 400, { ok: false, error: '内核文件名不合法（架构固定，只能改已有内核）' })
-      const f = join(SOUL, 'kernel', b.name); if (!existsSync(f)) return send(res, 404, { ok: false, error: '内核不存在' })
       if (typeof b.content !== 'string' || !b.content.trim()) return send(res, 400, { ok: false, error: '内容不能为空' })
-      // 改内核前先留一份旧稿（history/kernel-<name>-<时间>.md），手滑也能找回
-      const prevKernel = readFileSync(f, 'utf8')
-      if (prevKernel !== b.content) { try { writeFileSync(join(SOUL, 'history', 'kernel-' + b.name.replace(/\.md$/, '') + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md'), prevKernel, 'utf8') } catch {} }
-      writeFileSync(f, b.content, 'utf8')
+      if (!/^#\s+/m.test(b.content)) return send(res, 400, { ok: false, error: '整篇内核里至少要有一行一级标题（# 角色名）' })
+      const content = b.content.replace(/\r\n/g, '\n')
+      const prev = kernelState()
+      // 改整篇内核前先留一份旧稿（history/kernel-<时间>.md），手滑也能找回
+      if (!prev.ok || prev.content !== content) { try { mkdirSync(join(SOUL, 'history'), { recursive: true }); writeFileSync(join(SOUL, 'history', 'kernel-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md'), prev.ok ? prev.content : '', 'utf8') } catch {} }
+      writeFileSync(join(SOUL, 'kernel.md'), content, 'utf8')
       const c = compile('apply')
       return send(res, 200, { ok: true, compiled: c })
     }
