@@ -38,6 +38,30 @@ DSH 插件管理器会：`git ls-remote` 探活 → `pnpm add <git地址>`（从
 - 首次启动会把 `runtime/soul` 释放到 `<DSH_HOME>/plugins-data/soul-mind/soul`，并在那里生成新的空白记忆库与人格。
 - 装好后重启 DSH 或重载 profile 生效。
 
+#### 关于依赖与模型（1.1.1 起的重要变化）
+
+**仓库不再携带 `node_modules` 与模型权重**（旧版 139 MB / 1753 个文件，是「按 Git 地址装不上」的根本原因：clone 超时、平台二进制错配）。现在仓库约 **2 MB**，依赖在安装时补齐：
+
+- `postinstall` 会跑 `scripts/install-deps.mjs`：装 `@huggingface/transformers`（含本平台 onnxruntime native），再从 HF 镜像拉 bge-small-zh-v1.5 量化模型（约 23 MB）。全程约 45 秒。
+- **装不上的兜底**：如果网络拉不动，插件仍会正常启动，只是向量检索降级成「关键词 + 记忆图」——功能不缺，只是语义近邻差一点。事后补：
+
+  ```bash
+  cd <插件代码目录>   # 例如 <DSH_HOME>/plugins/dsh-soul-mind
+  node scripts/install-deps.mjs          # 补齐依赖 + 模型
+  node scripts/install-deps.mjs --check  # 只查现状，退出码 0=齐 1=缺
+  ```
+
+- **国内网络可调镜像**：
+
+  | 环境变量 | 默认 | 用途 |
+  |---|---|---|
+  | `SOUL_NPM_REGISTRY` | `https://registry.npmmirror.com` | npm 源 |
+  | `SOUL_HF_ENDPOINT` | `https://hf-mirror.com` | 模型下载源 |
+  | `SOUL_SKIP_DEPS=1` | — | 完全跳过依赖补齐 |
+  | `SOUL_SKIP_MODEL=1` | — | 只装依赖，模型留到首次使用时再下 |
+
+- **离线部署**：先在有网机器上跑一次 `node scripts/install-deps.mjs`，再把整个 `runtime/soul/mind/node_modules` 和 `models` 目录一起拷过去即可。
+
 ### 方式 B：本地目录安装
 
 `git clone` 本仓库到任意目录 → DSH 插件页 → 添加插件 → 选这个目录（本地路径安装）。
@@ -130,8 +154,8 @@ dsh-soul-mind/
     asset-history.json    历次公开发布的 traits/内核 默认哈希（判断老用户哪些源文件没改过）
     kernel/（仅旧版）       v1.0.0 的六篇分篇；新版已合并为 kernel.md，旧数据目录会在同步时自动合并
     mind/                 store/extract/retrieve/decay/embed/graph/rerank/cognition/work/llm-extract/ingest/live/cli/…
-    mind/models/          bge-small-zh-v1.5（向量），ONNX q8，离线可用
-    mind/node_modules/    @huggingface/transformers + onnxruntime-node（仅 win32-x64）
+    mind/models/          （安装后生成）bge-small-zh-v1.5（向量），ONNX q8，离线可用
+    mind/node_modules/    （安装后生成）@huggingface/transformers + 本平台 onnxruntime-node
     studio/               本地控制台（server.mjs + public/index.html）
     tests/                44 项单测（node --test tests/soul.test.mjs）
   runtime/shared-fish/persona.md   由内核 + traits 编译出的人格（不含活页）
@@ -139,7 +163,7 @@ dsh-soul-mind/
 
 ### 关于模型文件
 
-- `runtime/soul/mind/models/Xenova/bge-small-zh-v1.5/`（约 23 MB）随仓库携带，向量检索完全离线可用。
+- `runtime/soul/mind/models/Xenova/bge-small-zh-v1.5/`（约 23 MB）**1.1.1 起不再随仓库携带**，由 `scripts/install-deps.mjs` 在安装时下载；下好后向量检索完全离线可用。
 - 重排模型 `Xenova/bge-reranker-base`（q8 ONNX，约 266 MB）**不随仓库分发**：单个文件超过 GitHub 100 MB 上限，Git LFS 又不会被 `pnpm add git+…` 自动拉取。缺失时 `rerankAvailable()` 返回 false，检索自动跳过重排、退回原顺序，不影响其它功能。
 - 想要重排：把模型放到 `<数据目录>/soul/mind/models/Xenova/bge-reranker-base/`（`config.json`、`tokenizer.json`、`tokenizer_config.json`、`onnx/model_quantized.onnx`），或用 `SOUL_RERANK_MODEL` 指向别的本地模型目录；`SOUL_RERANK_OFF=1` 可显式关闭。
 - `node_modules` 裁剪到 Windows x64（onnxruntime-node 的 win32-x64 二进制）。macOS/Linux 需在 `runtime/soul/mind` 下重新 `npm install`。
@@ -160,7 +184,8 @@ node test/register-prompt.test.mjs    # registerPrompt 开关自检（默认注�
 
 ## 已知边界
 
-- 包内 `node_modules` 仅 win32-x64；其它平台需重装依赖。
+- 1.1.1 起 `node_modules` 按安装平台现装（`scripts/install-deps.mjs`），Windows / macOS / Linux 各自拿到对应的 onnxruntime native；离线部署需整目录拷贝。
+- 依赖或模型没装成时，插件照常启动，向量检索降级为「关键词 + 记忆图」（`runtime/soul/mind/*.log` 会记一条原因），执行 `node scripts/install-deps.mjs` 可补齐。
 - 情绪/抽取依赖小模型时受其速率限制（429 已退避+限速+预筛+批量）。
 - 引用回声过滤是词面启发式，完全换词复述仍可能漏；schema/反思主题是本地 bge 向量聚类 + 可选小模型命名。
 - 人格注入完全由本插件负责：`registerPrompt` 默认 `true`，不读取任何外部插件或 profile 状态；只有显式 `false` 才关闭。

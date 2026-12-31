@@ -1,6 +1,6 @@
 {
   "name": "dsh-soul-mind",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "灵魂系统 · 人格 + 记忆 + 情绪 + 认知层：自包含的 DSH Host 插件。装上即用，只需配一个小模型（OpenAI 兼容接口）。",
@@ -18,19 +18,26 @@
     "docs",
     "icon.svg",
     "README.md",
-    "runtime"
+    "runtime",
+    "scripts"
   ],
+  "scripts": {
+    "postinstall": "node scripts/install-deps.mjs",
+    "soul:deps": "node scripts/install-deps.mjs",
+    "soul:check": "node scripts/install-deps.mjs --check"
+  },
   "dsh": {
     "id": "soul-mind",
     "name": "灵魂系统",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "permissions": "系统提示词注入, 后台定时同步, 本地控制台 HTTP",
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0",
+    "dsh": "^0.4.0-rc.2"
   },
   "license": "MIT",
   "keywords": [

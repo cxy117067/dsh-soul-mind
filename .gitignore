@@ -1,6 +1,16 @@
 # dsh-soul-mind 源码仓库：runtime/soul 下的模型与裁剪版 node_modules 随仓库分发（见 README），不在此忽略。
 # 仅忽略本机运行时生成、且可能含个人数据或密钥的文件：
 
+# ── 依赖与模型：不进仓库 ────────────────────────────────────────────────
+# 之前随仓库分发（139MB / 1753 个文件）会让别人用 GitHub 地址安装时 clone 超时、
+# 平台二进制错配。改由 postinstall 钩子（scripts/install-deps.mjs）在安装时自动补齐：
+#   · runtime/soul/mind/node_modules  ←  mind/package.json 声明的 @huggingface/transformers
+#   · runtime/soul/mind/models        ←  bge-small-zh-v1.5 量化模型（~23MB，首次联网下载）
+# 本机已有磁盘副本不受影响，只从 Git 索引里移出。
+runtime/soul/mind/node_modules/
+runtime/soul/mind/models/
+node_modules/
+
 # 本地运行产生的记忆库 / 状态 / 配置 / 日志
 runtime/soul/mind/soul.db*
 runtime/soul/mind/llm.config.json

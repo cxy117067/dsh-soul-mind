@@ -190,7 +190,15 @@ export function ensureSoul(rc, cfg = {}) {
   const mind = join(rc.soulDir, 'mind')
   try { mkdirSync(join(rc.dataDir, 'shared-fish'), { recursive: true }) } catch {}
   // 包内必须自带的运行文件检查（缺了就是打包错了）
-  for (const need of ['store.mjs', 'extract.mjs', 'cli.mjs', 'ingest.mjs', 'live.mjs', 'node_modules']) { if (!existsSync(join(mind, need))) throw new Error('灵魂包不完整，缺少 mind/' + need) }
+  // node_modules 不再随仓库分发，改由 postinstall（scripts/install-deps.mjs）补齐；
+  // 缺了只降级不抛错：store.mjs 走 node:sqlite/FTS5，不依赖 transformers。
+  for (const need of ['store.mjs', 'extract.mjs', 'cli.mjs', 'ingest.mjs', 'live.mjs']) {
+    if (!existsSync(join(mind, need))) throw new Error('灵魂包不完整，缺少 mind/' + need)
+  }
+  if (!existsSync(join(mind, 'node_modules', '@huggingface', 'transformers'))) {
+    rc.vectorDepsMissing = true
+    log(rc, '未找到 mind/node_modules/@huggingface/transformers：向量检索降级为关键词 + 记忆图。补齐请在该目录跑 node scripts/install-deps.mjs')
+  }
   // 已有数据目录（更新/重装/重启）：把新版运行代码同步进去，记忆库/状态/配置/改过的内核与 traits 原样保留
   try {
     const r = syncRuntimeCode(rc); upgraded = r.updated; keptAssets = r.kept
