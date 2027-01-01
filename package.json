@@ -17,6 +17,8 @@
     "locale",
     "docs",
     "icon.svg",
+    "assets",
+    "screenshots.json",
     "README.md",
     "runtime",
     "scripts"
